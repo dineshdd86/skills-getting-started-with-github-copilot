@@ -79,6 +79,49 @@ document.addEventListener("DOMContentLoaded", () => {
 
             li.appendChild(avatar);
             li.appendChild(emailSpan);
+
+            // Delete button to unregister participant
+            const deleteBtn = document.createElement("button");
+            deleteBtn.className = "delete-btn";
+            deleteBtn.type = "button";
+            deleteBtn.title = `Unregister ${participant}`;
+            deleteBtn.textContent = "\uD83D\uDDD1"; // trashcan emoji
+
+            deleteBtn.addEventListener("click", async () => {
+              try {
+                const resp = await fetch(
+                  `/activities/${encodeURIComponent(name)}/unregister?email=${encodeURIComponent(participant)}`,
+                  { method: "DELETE" }
+                );
+
+                if (!resp.ok) {
+                  const err = await resp.json();
+                  console.error("Failed to unregister:", err);
+                  return;
+                }
+
+                // Update local details and UI
+                details.participants = details.participants.filter((p) => p !== participant);
+                // Remove this list item
+                ul.removeChild(li);
+
+                // If no participants left, show placeholder
+                if (details.participants.length === 0) {
+                  const none = document.createElement("li");
+                  none.className = "no-participants";
+                  none.textContent = "No participants yet";
+                  ul.appendChild(none);
+                }
+
+                // Update availability text
+                const spotsLeftNew = details.max_participants - details.participants.length;
+                availability.innerHTML = `<strong>Availability:</strong> ${spotsLeftNew} spots left`;
+              } catch (error) {
+                console.error("Error unregistering participant:", error);
+              }
+            });
+
+            li.appendChild(deleteBtn);
             ul.appendChild(li);
           });
         }
@@ -123,6 +166,8 @@ document.addEventListener("DOMContentLoaded", () => {
         messageDiv.textContent = result.message;
         messageDiv.className = "success";
         signupForm.reset();
+        // Refresh activities so the new participant appears immediately
+        fetchActivities();
       } else {
         messageDiv.textContent = result.detail || "An error occurred";
         messageDiv.className = "error";
